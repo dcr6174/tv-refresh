@@ -47,6 +47,7 @@ Cleanup and DNS are separate choices. Installing the launcher does not automatic
 | Five favorites in a low floating dock | Hold OK to move, hide or replace an app | Inputs, Wi-Fi name, Settings and Themes |
 | Original app banners and a soft focus glow | Five vivid colors plus Aurora | Clock with optional seconds, Auto/12h/24h format, bold day/date |
 | Down opens All Apps immediately | Telugu festival themes and manual selection | Optional weather, Celsius or Fahrenheit (set your own location) |
+| Phone companion, off by default | Reorder, hide and theme from your phone | Opens apps on the TV from a phone browser on the same Wi-Fi |
 | Back restores the All Apps position | Auto returns to a solid background between festivals | Auto screensavers and drifting clock |
 | Home returns to the favorites dock | Brief festival effects and Deepavali fireworks | Fan cleanup with genie-like wisps |
 
@@ -76,6 +77,7 @@ Compatibility varies by device and firmware. The included native Inputs integrat
 - [Debloating: choose what to disable](docs/debloating.md)
 - [Remote buttons and favorites](docs/launcher.md)
 - [Themes and festival dates](docs/themes.md)
+- [Phone companion (opt-in)](docs/companion.md)
 - [Screensavers, sleep and power](docs/screensavers.md)
 - [AdGuard DNS](docs/dns.md)
 - [Browser setup](docs/browser.md)
@@ -89,12 +91,12 @@ launcher/           Native Java launcher and Windows build script
 tools/              ADB inventory / reversible-disable helper
 examples/device-setup/  Tested-device notes, not a universal debloat list
 docs/               Setup guides and real TV screenshots
-tests/              Remote-confirmation and task-selection checks
+tests/              Remote-confirmation, task-selection and phone companion checks
 ```
 
 ## Permissions and data
 
-No analytics SDK is included. Weather uses Open-Meteo; optional video screensavers use their own providers. The cleaner needs local ADB and generates its key in private app storage. No computer ADB key or signing key is published. Secure-settings permission enables screensaver and sleep configuration. Read [security and privacy](SECURITY.md).
+No analytics SDK is included. Weather uses Open-Meteo; optional video screensavers use their own providers. The cleaner needs local ADB and generates its key in private app storage. No computer ADB key or signing key is published. Secure-settings permission enables screensaver and sleep configuration. The optional phone companion is off by default, LAN-only and needs a pairing code. Read [security and privacy](SECURITY.md).
 
 ## License
 

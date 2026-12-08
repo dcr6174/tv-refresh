@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Phone companion (opt-in): control favorites, hidden apps, themes and clock, weather and screensaver options from a phone browser on the same Wi-Fi. Off by default, pairing code, in-memory session tokens, Host/Origin checks, rate limits and a 15-minute idle shut-off. See `docs/companion.md`.
+- Plain-JDK checks for the companion's HTTP, pairing and routing code, run in CI.
+
 ## 1.0 — First public release
 
 - Five favorites in a floating dock, All Apps and original app artwork.
