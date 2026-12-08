@@ -20,3 +20,5 @@ jobs:
           java -cp work-tests com.chand.minimalhome.RecentsCleanerCheck
           python -m unittest discover -s tests -p "test_*.py"
           python tools/check-project.py
+      - name: Phone companion checks (plain JDK)
+        run: bash tests/run-companion-checks.sh
