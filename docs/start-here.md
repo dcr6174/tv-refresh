@@ -94,5 +94,6 @@ Press **Home** on the remote. If asked, choose **TV Refresh → Always**.
 - [DNS filtering](dns.md): configure AdGuard DNS separately.
 - [Cleanup](debloating.md): review unwanted packages before disabling them.
 - [Themes](themes.md): choose Auto or a manual theme from the palette icon.
+- [Phone companion](companion.md): opt-in control of favorites, apps and themes from your phone's browser on the same Wi-Fi.
 
 Stop here if the launcher is all you want. [Undo instructions](restore.md) are always available.

@@ -39,5 +39,6 @@ Open the sidebar, then **Settings**.
 | Clock format | Auto follows the TV's 12/24-hour setting. Choose 12h or 24h to override it. |
 | Clock seconds | Show or hide the seconds beside the clock. Shown by default. |
 | Temperature unit | Switch the weather tile between Celsius and Fahrenheit. Needs a weather location, see [Build from source](build.md). |
+| Phone companion | Off by default. Turn it on to control Home from a phone browser on the same network. See [Phone companion](companion.md). |
 
 Choices are saved on the TV and kept after a restart.

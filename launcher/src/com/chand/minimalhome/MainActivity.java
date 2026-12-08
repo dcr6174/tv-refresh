@@ -140,6 +140,7 @@ public class MainActivity extends Activity {
     private int packageSeq;
     private MenuOverlay inputsPopup;
     private FrameLayout rootView;
+    private CompanionHost companion;
 
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { updateClock(); updateWifi(); }
@@ -242,6 +243,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(clockTick);
+        if (companion != null) companion.stop();
         unregisterReceiver(packages);
         super.onDestroy();
     }
@@ -1140,7 +1142,116 @@ public class MainActivity extends Activity {
             SharedPreferences w=getSharedPreferences("weather",MODE_PRIVATE);w.edit().putBoolean("fahrenheit",!w.getBoolean("fahrenheit",false)).apply();
             weatherWidget.refreshDisplay();showQuickSettings(anchor);
         }));
+        boolean companionOn=companion!=null&&companion.isRunning();
+        options.add(new MenuAction("Phone companion",companionOn?"On · code "+companion.code():"Off · control Home from your phone",R.drawable.ic_wifi,()->showCompanion(anchor)));
         showOptions(anchor,"Settings",options);
+    }
+
+    // ---------------------------------------------------------------- phone companion (opt-in, LAN only)
+
+    private void showCompanion(View anchor) {
+        if(companion==null)companion=new CompanionHost(this);
+        List<MenuAction> options=new ArrayList<>();
+        if(!companion.isRunning()){
+            options.add(new MenuAction("Turn on","Same network only · code required · off after 15 idle min",R.drawable.ic_wifi,()->{
+                String problem=companion.start();
+                if(problem!=null)android.widget.Toast.makeText(this,problem,android.widget.Toast.LENGTH_LONG).show();
+                else showCompanion(anchor);
+            }));
+        }else{
+            String code=companion.code();
+            options.add(new MenuAction("Code  "+code.substring(0,3)+" "+code.substring(3),"Enter this code on your phone",R.drawable.ic_star,()->showCompanion(anchor)));
+            options.add(new MenuAction(companion.url(),"Open this address in your phone's browser",R.drawable.ic_wifi,()->showCompanion(anchor)));
+            int phones=companion.pairedPhones();
+            options.add(new MenuAction("New pairing code",phones==1?"1 phone paired":phones+" phones paired",R.drawable.ic_restore,()->{companion.newCode();showCompanion(anchor);}));
+            options.add(new MenuAction("Sign out phones","Paired phones must enter a new code",R.drawable.ic_hide,()->{companion.signOutPhones();companion.newCode();showCompanion(anchor);}));
+            options.add(new MenuAction("Turn off","Stop the companion now",R.drawable.ic_hide,()->{companion.stop();showQuickSettings(anchor);}));
+        }
+        showOptions(anchor,"Phone companion",options);
+    }
+
+    void companionNotice(String message) {
+        android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private App visibleApp(String pkg) {
+        for(App app:orderedApps)if(app.pkg.equals(pkg))return app;
+        return null;
+    }
+
+    /** Called on the main thread by CompanionHost. Lists only what the TV itself shows. */
+    com.chand.minimalhome.companion.LauncherBridge.Snapshot companionSnapshot() {
+        List<com.chand.minimalhome.companion.LauncherBridge.AppEntry> apps=new ArrayList<>(), hiddenList=new ArrayList<>();
+        for(App app:orderedApps)apps.add(new com.chand.minimalhome.companion.LauncherBridge.AppEntry(app.pkg,app.label));
+        for(App app:userHiddenApps)hiddenList.add(new com.chand.minimalhome.companion.LauncherBridge.AppEntry(app.pkg,app.label));
+        SharedPreferences p=getPreferences(MODE_PRIVATE);
+        List<String> themes=new ArrayList<>(Arrays.asList(ThemePalette.NAMES));themes.addAll(Arrays.asList(ThemePalette.FESTIVALS));
+        List<com.chand.minimalhome.companion.LauncherBridge.Setting> settings=new ArrayList<>();
+        settings.add(new com.chand.minimalhome.companion.LauncherBridge.Setting("theme","Theme and wallpaper",p.getString("theme","Auto"),themes));
+        settings.add(new com.chand.minimalhome.companion.LauncherBridge.Setting("clockFormat","Clock format",p.getString("clockFormat","Auto"),Arrays.asList("Auto","12h","24h")));
+        settings.add(new com.chand.minimalhome.companion.LauncherBridge.Setting("clockSeconds","Clock seconds",p.getBoolean("showSeconds",true)?"Shown":"Hidden",Arrays.asList("Shown","Hidden")));
+        settings.add(new com.chand.minimalhome.companion.LauncherBridge.Setting("temperature","Temperature unit",getSharedPreferences("weather",MODE_PRIVATE).getBoolean("fahrenheit",false)?"Fahrenheit":"Celsius",Arrays.asList("Celsius","Fahrenheit")));
+        settings.add(new com.chand.minimalhome.companion.LauncherBridge.Setting("screensaver","Screensaver",ScreensaverScheduler.mode(this),Arrays.asList("Auto","Aerial","Clock","Aurora","Stars","Festival")));
+        return new com.chand.minimalhome.companion.LauncherBridge.Snapshot(apps,hiddenList,settings);
+    }
+
+    boolean companionLaunch(String pkg) {
+        App app=visibleApp(pkg);
+        if(app==null)return false;
+        return launch(app.shortcut != null ? new Intent(app.shortcut) : new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+                .setComponent(app.component)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+    }
+
+    boolean companionMove(String pkg, int index) {
+        App app=visibleApp(pkg);
+        if(app==null||movingPackage!=null||index<0||index>=orderedApps.size())return false;
+        orderedApps.remove(app);
+        orderedApps.add(index,app);
+        persistOrder();
+        buildApps();
+        android.util.Log.i("MinimalHome","Companion moved: "+pkg+" to "+index);
+        return true;
+    }
+
+    boolean companionSetHidden(String pkg, boolean hide) {
+        if(movingPackage!=null)return false;
+        Set<String> hiddenApps=new HashSet<>(getPreferences(MODE_PRIVATE).getStringSet("user_hidden",Collections.emptySet()));
+        if(hide){
+            if(visibleApp(pkg)==null||orderedApps.size()<=1)return false;
+            hiddenApps.add(pkg);
+        }else{
+            boolean known=false;
+            for(App app:userHiddenApps)if(app.pkg.equals(pkg))known=true;
+            if(!known)return false;
+            hiddenApps.remove(pkg);
+        }
+        getPreferences(MODE_PRIVATE).edit().putStringSet("user_hidden",hiddenApps).apply();
+        buildApps();
+        android.util.Log.i("MinimalHome",(hide?"Companion hid: ":"Companion restored: ")+pkg);
+        return true;
+    }
+
+    boolean companionApplySetting(String key, String value) {
+        SharedPreferences p=getPreferences(MODE_PRIVATE);
+        switch(key){
+            case "theme":
+                if(!ThemePalette.normalize(value).equals(value))return false;
+                applyTheme(value);return true;
+            case "clockFormat":
+                p.edit().putString("clockFormat",value).apply();updateClock();return true;
+            case "clockSeconds":
+                p.edit().putBoolean("showSeconds",value.equals("Shown")).apply();updateClock();return true;
+            case "temperature":
+                getSharedPreferences("weather",MODE_PRIVATE).edit().putBoolean("fahrenheit",value.equals("Fahrenheit")).apply();
+                if(weatherWidget!=null)weatherWidget.refreshDisplay();
+                return true;
+            case "screensaver":
+                ScreensaverScheduler.select(this,value);return true;
+            default:
+                return false;
+        }
     }
 
     private void showClockFormat(View anchor) {

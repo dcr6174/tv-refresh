@@ -29,7 +29,11 @@ java -cp work-tests com.chand.minimalhome.RecentsCleanerCheck
 python tools/check-project.py
 ```
 
-These check confirmation events, task-selection guards, local documentation links and accidental credential files. Vendor input, casting and remote behavior need hardware checks.
+```sh
+bash tests/run-companion-checks.sh      # or ./tests/run-companion-checks.ps1 on Windows
+```
+
+These check confirmation events, task-selection guards, local documentation links and accidental credential files. The companion checks compile the [phone companion](companion.md)'s HTTP parsing, pairing, rate limiting, Host/Origin checks and routing with a plain JDK, then run a real server on 127.0.0.1. Vendor input, casting and remote behavior need hardware checks.
 
 ## Weather location (optional)
 

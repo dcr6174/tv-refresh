@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
+<title>TV Refresh · Phone companion</title>
+<style>
+:root{--bg:#0d131b;--card:#17212d;--line:#2a3747;--text:#f2f5f8;--muted:#a9b6c4;--accent:#5fb0ff;--accent-text:#04121f;--danger:#ff8a8a;--radius:14px}
+@media (prefers-color-scheme: light){:root{--bg:#f4f6f9;--card:#fff;--line:#d5dce5;--text:#111a24;--muted:#4c5a69;--accent:#0b63c4;--accent-text:#fff;--danger:#b3261e}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:40rem;margin:0 auto;padding:1rem 1rem 3rem}
+header{padding:.5rem 0 1rem}
+h1{font-size:1.5rem;margin:0}
+h2{font-size:1.15rem;margin:0 0 .75rem}
+.sub{color:var(--muted);margin:.25rem 0 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:0 0 1rem}
+label{display:block;font-weight:600;margin:0 0 .35rem}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;min-height:48px;padding:.6rem .75rem;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+#code{font-size:1.6rem;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+button{min-height:44px;min-width:44px;padding:.5rem .9rem;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+button.danger{color:var(--danger)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:.5rem;margin-top:.75rem}
+.row>*{flex:1}
+ul,ol{list-style:none;margin:0;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.6rem 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .name{flex:1 1 9rem;font-weight:600;overflow-wrap:anywhere}
+li .slot{color:var(--muted);font-variant-numeric:tabular-nums;min-width:1.5rem}
+.actions{display:flex;flex-wrap:wrap;gap:.4rem}
+nav ul{display:flex;flex-wrap:wrap;gap:.5rem}
+nav li{border:0;padding:0}
+nav a{display:inline-block;padding:.5rem .8rem;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;min-height:44px;line-height:1.7}
+.field{margin:0 0 1rem}
+.muted{color:var(--muted)}
+.status{min-height:1.5em;margin:.5rem 0 0;color:var(--muted)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>TV Refresh</h1>
+  <p class="sub">Phone companion · works only on your home network</p>
+</header>
+
+<main>
+<section id="pair" aria-labelledby="pair-title">
+  <h2 id="pair-title">Pair this phone</h2>
+  <p class="muted">On the TV, open Settings, then Phone companion. Enter the six-digit code shown there.</p>
+  <form id="pair-form" novalidate>
+    <label for="code">Pairing code</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="pair-status">
+    <div class="row"><button class="primary" type="submit">Pair</button></div>
+  </form>
+  <p id="pair-status" class="status" role="status" aria-live="polite"></p>
+</section>
+
+<div id="remote" hidden>
+  <nav aria-label="Sections">
+    <ul>
+      <li><a href="#favorites">Favorites</a></li>
+      <li><a href="#all-apps">All apps</a></li>
+      <li><a href="#hidden-apps">Hidden</a></li>
+      <li><a href="#settings">Settings</a></li>
+    </ul>
+  </nav>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="favorites" aria-labelledby="favorites-title">
+    <h2 id="favorites-title">Favorites dock</h2>
+    <p class="muted">The five apps on the TV's home row, left to right.</p>
+    <ol id="favorites-list"></ol>
+  </section>
+
+  <section id="all-apps" aria-labelledby="all-title">
+    <h2 id="all-title">All apps</h2>
+    <div class="field">
+      <label for="filter">Find an app</label>
+      <input id="filter" type="search" autocomplete="off">
+    </div>
+    <ul id="all-list"></ul>
+  </section>
+
+  <section id="hidden-apps" aria-labelledby="hidden-title">
+    <h2 id="hidden-title">Hidden apps</h2>
+    <ul id="hidden-list"></ul>
+  </section>
+
+  <section id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <div id="settings-list"></div>
+  </section>
+
+  <section aria-labelledby="session-title">
+    <h2 id="session-title">This phone</h2>
+    <div class="row">
+      <button id="refresh" type="button">Refresh</button>
+      <button id="logout" class="danger" type="button">Disconnect</button>
+    </div>
+  </section>
+</div>
+</main>
+</div>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'tvr-companion-token';
+  var token = sessionStorage.getItem(KEY);
+  var state = null;
+  var busy = false;
+  var MESSAGES = {
+    wrong_code: 'That code did not match. Check the TV and try again.',
+    too_many_attempts: 'Too many tries. Wait a minute, then use the code now shown on the TV.',
+    not_paired: 'This phone is no longer paired. Enter the code from the TV.',
+    unknown_app: 'That app is no longer on the TV. The list has been refreshed.',
+    keep_one_app: 'Keep at least one app visible.',
+    rejected: 'The TV did not accept that. It may be busy moving a tile.',
+    bad_host: 'Open this page with the TV address shown in its settings.'
+  };
+
+  function byId(id) { return document.getElementById(id); }
+  function make(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text != null) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function say(msg) { byId('status').textContent = msg; }
+  function explain(r) { return MESSAGES[r.error] || 'Something went wrong (' + (r.error || r.status) + ').'; }
+
+  function api(method, path, body) {
+    var opts = { method: method, headers: {}, cache: 'no-store', credentials: 'omit', redirect: 'error' };
+    if (token) opts.headers.Authorization = 'Bearer ' + token;
+    if (body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(path, opts).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        data.status = res.status;
+        if (res.status === 401 && path !== '/api/pair') signedOut(explain(data));
+        return data;
+      });
+    }, function () {
+      return { status: 0, error: 'The TV is not reachable. The companion may have turned off.' };
+    });
+  }
+
+  function signedOut(message) {
+    token = null;
+    state = null;
+    sessionStorage.removeItem(KEY);
+    byId('remote').hidden = true;
+    byId('pair').hidden = false;
+    byId('pair-status').textContent = message || '';
+    byId('code').value = '';
+    byId('code').focus();
+  }
+
+  function signedIn() {
+    byId('pair').hidden = true;
+    byId('remote').hidden = false;
+    load();
+  }
+
+  function load(focusKey) {
+    return api('GET', '/api/state').then(function (r) {
+      if (r.status !== 200) { if (r.status !== 401) say(r.status ? explain(r) : r.error); return; }
+      state = r;
+      render(focusKey);
+    });
+  }
+
+  function act(path, body, done, focusKey) {
+    if (busy) return;
+    busy = true;
+    api('POST', path, body).then(function (r) {
+      busy = false;
+      if (r.status === 200) { say(done); load(focusKey); }
+      else if (r.status !== 401) { say(r.status ? explain(r) : r.error); load(focusKey); }
+    });
+  }
+
+  function button(text, label, key, onClick, disabled, cls) {
+    var b = make('button', text, cls);
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.setAttribute('data-key', key);
+    b.disabled = !!disabled;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function appRow(app, index, favorites) {
+    var li = make('li');
+    if (favorites) li.appendChild(make('span', String(index + 1), 'slot'));
+    li.appendChild(make('span', app.label, 'name'));
+    var actions = make('div', null, 'actions');
+    actions.appendChild(button('Open', 'Open ' + app.label + ' on the TV', 'open:' + app.pkg, function () {
+      act('/api/launch', { pkg: app.pkg }, 'Opening ' + app.label + ' on the TV.', 'open:' + app.pkg);
+    }));
+    if (favorites) {
+      var last = Math.min(state.dockSize, state.apps.length) - 1;
+      actions.appendChild(button('←', 'Move ' + app.label + ' left', 'left:' + app.pkg, function () {
+        act('/api/move', { pkg: app.pkg, index: index - 1 }, app.label + ' moved left.', 'left:' + app.pkg);
+      }, index === 0));
+      actions.appendChild(button('→', 'Move ' + app.label + ' right', 'right:' + app.pkg, function () {
+        act('/api/move', { pkg: app.pkg, index: index + 1 }, app.label + ' moved right.', 'right:' + app.pkg);
+      }, index >= last));
+    } else {
+      var slot = Math.min(state.dockSize, state.apps.length) - 1;
+      actions.appendChild(button('Add to favorites', 'Add ' + app.label + ' to favorites', 'fav:' + app.pkg, function () {
+        act('/api/move', { pkg: app.pkg, index: slot }, app.label + ' is now in the last favorite slot.', 'open:' + app.pkg);
+      }));
+    }
+    actions.appendChild(button('Hide', 'Hide ' + app.label, 'hide:' + app.pkg, function () {
+      act('/api/hide', { pkg: app.pkg }, app.label + ' hidden. It stays installed.');
+    }, state.apps.length <= 1));
+    li.appendChild(actions);
+    return li;
+  }
+
+  function render(focusKey) {
+    var fav = byId('favorites-list'), all = byId('all-list'), hid = byId('hidden-list'), set = byId('settings-list');
+    [fav, all, hid, set].forEach(function (n) { while (n.firstChild) n.removeChild(n.firstChild); });
+    var query = byId('filter').value.trim().toLowerCase();
+    state.apps.forEach(function (app, i) {
+      if (app.favorite) fav.appendChild(appRow(app, i, true));
+      else if (!query || app.label.toLowerCase().indexOf(query) >= 0) all.appendChild(appRow(app, i, false));
+    });
+    if (!all.firstChild) all.appendChild(make('li', query ? 'No apps match.' : 'Every app is in the favorites dock.', 'muted'));
+    state.hidden.forEach(function (app) {
+      var li = make('li');
+      li.appendChild(make('span', app.label, 'name'));
+      li.appendChild(button('Show again', 'Show ' + app.label + ' again', 'unhide:' + app.pkg, function () {
+        act('/api/unhide', { pkg: app.pkg }, app.label + ' is visible again.');
+      }));
+      hid.appendChild(li);
+    });
+    if (!hid.firstChild) hid.appendChild(make('li', 'No apps are hidden.', 'muted'));
+    state.settings.forEach(function (s) {
+      var field = make('div', null, 'field');
+      var id = 'setting-' + s.key;
+      var label = make('label', s.label);
+      label.htmlFor = id;
+      var select = make('select');
+      select.id = id;
+      s.options.forEach(function (o) {
+        var opt = make('option', o);
+        opt.value = o;
+        if (o === s.value) opt.selected = true;
+        select.appendChild(opt);
+      });
+      select.addEventListener('change', function () {
+        act('/api/setting', { key: s.key, value: select.value }, s.label + ' set to ' + select.value + '.', null);
+      });
+      field.appendChild(label);
+      field.appendChild(select);
+      set.appendChild(field);
+    });
+    if (focusKey) {
+      var target = document.querySelector('[data-key="' + focusKey + '"]');
+      if (target && !target.disabled) target.focus();
+    }
+  }
+
+  byId('pair-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = byId('code').value.replace(/\D/g, '');
+    if (code.length !== 6) { byId('pair-status').textContent = 'Enter all six digits.'; return; }
+    byId('pair-status').textContent = 'Pairing…';
+    api('POST', '/api/pair', { code: code }).then(function (r) {
+      if (r.status === 200 && r.token) {
+        token = r.token;
+        sessionStorage.setItem(KEY, token);
+        byId('pair-status').textContent = '';
+        signedIn();
+      } else {
+        byId('pair-status').textContent = r.status ? explain(r) : r.error;
+        byId('code').select();
+      }
+    });
+  });
+
+  byId('filter').addEventListener('input', function () { if (state) render(); });
+  byId('refresh').addEventListener('click', function () { say('Refreshing…'); load().then(function () { say('Up to date.'); }); });
+  byId('logout').addEventListener('click', function () {
+    api('POST', '/api/logout', {}).then(function () { signedOut('Disconnected. Enter a new code from the TV to pair again.'); });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && token) load();
+  });
+
+  if (token) signedIn(); else byId('code').focus();
+})();
+</script>
+</body>
+</html>
