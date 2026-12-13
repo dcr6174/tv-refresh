@@ -85,6 +85,15 @@ def main():
         for pkg, change in data['changes'].items():
             if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_.]+', pkg):
                 raise RuntimeError('Invalid package in backup')
+            if (not isinstance(change, dict) or type(change.get('enabled')) is not int
+                    or change['enabled'] not in (0, 1)
+                    or change.get('status') not in ('pending', 'disabled', 'restored')):
+                raise RuntimeError('Invalid recovery state in backup')
+        # Validate the whole journal before changing anything. A retry must
+        # not undo a later user choice for an already restored package.
+        for pkg, change in data['changes'].items():
+            if change['status'] == 'restored':
+                continue
             command = 'default-state' if change['enabled'] == 0 else 'enable'
             print(adb(args.serial, 'shell', 'pm', command, '--user', '0', pkg))
             change['status'] = 'restored'

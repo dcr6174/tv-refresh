@@ -3,7 +3,7 @@
 # TV Refresh
 ### Less clutter. More TV.
 
-A calm home screen for your TV, with practical guides for cleanup, browsers, DNS and screensavers.
+A remote-friendly Android TV home screen with optional maintenance tools. Read the setup and recovery guides before changing the default launcher.
 
 **Native Android launcher · Remote friendly · Android 9+ · No root**
 
@@ -14,6 +14,13 @@ A calm home screen for your TV, with practical guides for cleanup, browsers, DNS
 *Real capture from an Android TV. Auto returns to a solid background between dated festivals.*
 
 </div>
+
+## Check the project without connecting a TV
+
+With Python 3.12 and JDK 17, run `python -m unittest discover -s tests -p "test_*.py"` and `bash tests/run-companion-checks.sh` from the project root. These checks use simulated device responses and local fixtures. The [build guide](docs/build.md) covers the launcher and Android prerequisites.
+
+Keep the original backup private. If a restore stops halfway, repeat it with the same journal. Entries already marked restored are skipped. An invalid state stops the operation before it changes a package. See [recovery steps](docs/restore.md).
+
 
 ## What changes
 
